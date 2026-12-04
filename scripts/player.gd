@@ -20,6 +20,8 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 
+	_setup_joystick()
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -31,6 +33,26 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * SPEED
 	move_and_slide()
 
+var _joystick: Control = null
+
+func _setup_joystick() -> void:
+	# Joystick UI ek CanvasLayer mein rehta hai taaki 3D camera se alag rahe.
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_joystick = preload("res://scripts/touch_joystick.gd").new()
+	_joystick.anchor_left = 0.0
+	_joystick.anchor_top = 1.0
+	_joystick.anchor_bottom = 1.0
+	_joystick.offset_left = 40
+	_joystick.offset_top = -40 - BASE_DIAMETER
+	_joystick.offset_right = 40 + BASE_DIAMETER
+	_joystick.offset_bottom = -40
+	layer.add_child(_joystick)
+
+const BASE_DIAMETER := 180.0
+
 func get_input_vector() -> Vector2:
-	# Keyboard fallback (PC test). Touch joystick baad mein add hoga.
+	# Touch joystick ho to usko use karo, warna keyboard (PC test).
+	if _joystick and _joystick.output.length() > 0.05:
+		return _joystick.output
 	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
