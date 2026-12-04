@@ -13,6 +13,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Link export templates and locate Android SDK/JDK
+        run: |
+          echo "Image template dirs:"; ls -d /root/.local/share/godot/export_templates/* 2>/dev/null || echo "none under /root"
+          mkdir -p "$HOME/.local/share/godot"
+          if [ -d /root/.local/share/godot/export_templates ]; then
+            ln -sfn /root/.local/share/godot/export_templates "$HOME/.local/share/godot/export_templates"
+          fi
+          echo "JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))" >> "$GITHUB_ENV" || true
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV" || true
+
       - name: Create debug keystore
         run: |
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -22,6 +32,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_SDK_PATH: ${{ env.ANDROID_HOME }}
+          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: |
           mkdir -p build
           godot --headless --verbose --export-debug "Android" build/indiyan6-debug.apk
